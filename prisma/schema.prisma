@@ -1,0 +1,164 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  password      String?
+  name          String?
+  avatar        String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Gamification
+  xp            Int       @default(0)
+  level         Int       @default(1)
+  currentStreak Int       @default(0)
+  longestStreak Int       @default(0)
+  lastActiveAt  DateTime  @default(now())
+
+  // Relations
+  courses       Course[]
+  progress      Progress[]
+  skillMastery  SkillMastery[]
+  settings      UserSettings?
+  achievements  UserAchievement[]
+}
+
+model UserSettings {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dailyGoal     Int      @default(10)
+  theme         String   @default("system")
+  notifications Boolean  @default(true)
+  soundEffects  Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Course {
+  id            String    @id @default(cuid())
+  title         String
+  description   String?
+  sourceText    String?
+  thumbnail     String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  nodes         SkillNode[]
+  isPublic      Boolean   @default(false)
+
+  @@index([userId])
+}
+
+model SkillNode {
+  id            String    @id @default(cuid())
+  courseId      String
+  course        Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title         String
+  description   String?
+  content       String    // JSON string for lesson content, questions, etc.
+  nodeType      String    // LESSON, QUIZ, EXERCISE, FLASHCARD, PROJECT, MILESTONE
+  difficulty    Float     @default(0.5)
+  positionX     Float     @default(0)
+  positionY     Float     @default(0)
+  order         Int       @default(0)
+
+  // Self-referential many-to-many for prerequisites
+  prerequisites SkillNodePrereq[] @relation("NodePrerequisites")
+  dependents    SkillNodePrereq[] @relation("NodeDependents")
+
+  progress      Progress[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([courseId])
+}
+
+model SkillNodePrereq {
+  id            String    @id @default(cuid())
+  nodeId        String
+  prereqId      String
+  node          SkillNode @relation("NodePrerequisites", fields: [nodeId], references: [id], onDelete: Cascade)
+  prereq        SkillNode @relation("NodeDependents", fields: [prereqId], references: [id], onDelete: Cascade)
+
+  @@unique([nodeId, prereqId])
+  @@index([nodeId])
+  @@index([prereqId])
+}
+
+model Progress {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  nodeId        String
+  node          SkillNode @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+  completed     Boolean   @default(false)
+  score         Float?
+  attempts      Int       @default(0)
+  timeSpent     Int       @default(0) // in seconds
+  lastAttempt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([userId, nodeId])
+  @@index([userId])
+  @@index([nodeId])
+}
+
+model SkillMastery {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conceptId     String    // Can be a node ID or a general concept identifier
+  masteryLevel  Float     @default(0)
+  confidence    Float     @default(0)
+  practiceCount Int       @default(0)
+  lastPracticed DateTime?
+  nextReview    DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([userId, conceptId])
+  @@index([userId])
+  @@index([conceptId])
+}
+
+model Achievement {
+  id            String    @id @default(cuid())
+  key           String    @unique
+  title         String
+  description   String
+  icon          String
+  category      String    @default("general")
+  requirement   Int       @default(1)
+  xpReward      Int       @default(0)
+  createdAt     DateTime  @default(now())
+
+  users         UserAchievement[]
+}
+
+model UserAchievement {
+  id            String      @id @default(cuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievementId String
+  achievement   Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+  unlockedAt    DateTime    @default(now())
+  progress      Int         @default(0)
+
+  @@unique([userId, achievementId])
+  @@index([userId])
+  @@index([achievementId])
+}

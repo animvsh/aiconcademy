@@ -1,1 +1,50 @@
+# Dependencies
+node_modules/
+
+# Next.js
+.next/
+out/
+
+# Environment
 .env
+.env.local
+.env.production
+
+# Database
+*.db
+prisma/dev.db
+prisma/dev.db-journal
+
+# Testing
+test-results/
+playwright-report/
+playwright/.cache/
+
+# Ralph
+.call_count
+.circuit_breaker_history
+.circuit_breaker_state
+.exit_signals
+.last_reset
+.ralph_session
+.ralph_session_history
+.response_analysis
+logs/
+status.json
+progress.json
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build
+*.tsbuildinfo
+
+# Screenshots (from testing)
+screenshots/
